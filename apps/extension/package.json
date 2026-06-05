@@ -1,0 +1,9 @@
+{
+  "name": "@flowguard/extension",
+  "version": "0.0.0",
+  "private": true,
+  "description": "FlowGuard Chrome extension (Manifest V3). Placeholder — implemented in Phase 2.",
+  "dependencies": {
+    "@flowguard/shared": "*"
+  }
+}
