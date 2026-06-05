@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "check": "tsc --noEmit && biome check src/",
-    "fix": "biome check --apply src/"
+    "fix": "biome check --write src/"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.100.1",

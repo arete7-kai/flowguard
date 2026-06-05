@@ -118,3 +118,33 @@ export const extractedStateSchema = z.object({
   context: z.string().max(1500),
   confidence: z.number().min(0).max(1),
 });
+
+// --- API request contracts (Phase 1 manual-paste web loop) -----------------
+
+// POST /api/extract — raw pasted text is transient: used for extraction only,
+// never persisted (PROJECT_CONTEXT §8, §25).
+export const extractRequestSchema = z.object({
+  raw_text: z.string().min(1).max(100_000),
+  source_platform: sourcePlatformSchema.default("manual"),
+  existing_project_names: z.array(z.string().max(120)).max(500).optional(),
+});
+
+// The user-editable snapshot fields (Resume card content). next_step first.
+export const editableStateSchema = stateSnapshotSchema.pick({
+  next_step: true,
+  last_focus: true,
+  why: true,
+  decisions: true,
+  blockers: true,
+  progress: true,
+  context: true,
+});
+
+// POST /api/snapshots — only structured state is saved, after user confirmation.
+export const saveSnapshotRequestSchema = z.object({
+  project_id: id,
+  source_platform: sourcePlatformSchema,
+  capture_mode: captureModeSchema,
+  confidence: z.number().min(0).max(1).nullable().optional(),
+  state: editableStateSchema,
+});

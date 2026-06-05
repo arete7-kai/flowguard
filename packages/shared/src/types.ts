@@ -5,9 +5,12 @@ import type { z } from "zod";
 import type {
   captureSessionSchema,
   createProjectInputSchema,
+  editableStateSchema,
+  extractRequestSchema,
   extractedStateSchema,
   focusSchema,
   projectSchema,
+  saveSnapshotRequestSchema,
   stateSnapshotSchema,
 } from "./schemas";
 
@@ -19,3 +22,8 @@ export type CaptureSession = z.infer<typeof captureSessionSchema>;
 
 /** AI extraction result (PROJECT_CONTEXT §20). */
 export type ExtractedState = z.infer<typeof extractedStateSchema>;
+
+// API request contracts (Phase 1).
+export type ExtractRequest = z.infer<typeof extractRequestSchema>;
+export type EditableState = z.infer<typeof editableStateSchema>;
+export type SaveSnapshotRequest = z.infer<typeof saveSnapshotRequestSchema>;
