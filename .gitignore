@@ -23,6 +23,9 @@ local.db-wal
 *.tsbuildinfo
 next-env.d.ts
 
+# Local Claude Code settings (machine/user-specific)
+.claude/settings.local.json
+
 # Misc
 .DS_Store
 .vercel
