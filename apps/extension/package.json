@@ -2,7 +2,7 @@
   "name": "@flowguard/extension",
   "version": "0.0.0",
   "private": true,
-  "description": "FlowGuard Chrome extension (Manifest V3). Placeholder — implemented in Phase 2.",
+  "description": "FlowGuard Chrome extension (Manifest V3). Start/Pause tracking scaffold (Phase 2, in progress).",
   "dependencies": {
     "@flowguard/shared": "*"
   }

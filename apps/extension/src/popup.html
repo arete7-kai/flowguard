@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FlowGuard</title>
+    <style>
+      :root { color-scheme: light dark; }
+      body {
+        width: 280px;
+        margin: 0;
+        padding: 14px;
+        font: 13px/1.4 system-ui, -apple-system, sans-serif;
+      }
+      h1 { margin: 0 0 10px; font-size: 15px; }
+      .status {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-weight: 600;
+        margin-bottom: 12px;
+      }
+      .dot { width: 8px; height: 8px; border-radius: 50%; background: #9ca3af; }
+      .status.tracking .dot { background: #16a34a; }
+      label { display: block; font-size: 11px; color: #6b7280; margin-bottom: 4px; }
+      select {
+        width: 100%;
+        padding: 6px;
+        margin-bottom: 12px;
+        border: 1px solid #d1d5db;
+        border-radius: 6px;
+        font-size: 13px;
+        background: transparent;
+      }
+      .buttons { display: flex; gap: 8px; }
+      button {
+        flex: 1;
+        padding: 8px;
+        border-radius: 6px;
+        border: 1px solid #d1d5db;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        background: transparent;
+      }
+      button.primary { background: #111827; color: #fff; border-color: #111827; }
+      button:disabled { opacity: 0.45; cursor: not-allowed; }
+      .note {
+        margin-top: 12px;
+        font-size: 11px;
+        color: #6b7280;
+        border-top: 1px solid #e5e7eb;
+        padding-top: 10px;
+      }
+      .meta { margin-top: 8px; font-size: 11px; color: #9ca3af; }
+    </style>
+  </head>
+  <body>
+    <h1>FlowGuard</h1>
+
+    <div id="status" class="status">
+      <span class="dot"></span>
+      <span id="status-text">Paused</span>
+    </div>
+
+    <label for="project">Active project</label>
+    <select id="project"></select>
+
+    <div class="buttons">
+      <button id="start" class="primary" type="button">Start</button>
+      <button id="pause" type="button">Pause</button>
+    </div>
+
+    <p id="meta" class="meta"></p>
+
+    <p class="note">Paused means FlowGuard is not reading the page.</p>
+
+    <script src="popup.js"></script>
+  </body>
+</html>

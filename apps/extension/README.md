@@ -2,19 +2,36 @@
 
 FlowGuard Chrome extension (Manifest V3).
 
-**Status: placeholder.** This workspace reserves the structure; it is implemented in
-**Phase 2** of the MVP plan (see `../../MVP_TECHNICAL_PLAN.md` §6, §11). No extension code
-exists yet.
+**Status: Start/Pause scaffold.** Proves the user-controlled tracking model
+(PROJECT_CONTEXT "Direction Update" D2/D3). No build step — plain MV3 static files.
 
-## Planned scope (Phase 2+)
-- MV3, minimal permissions: `activeTab`, `storage`, `scripting`; hosts limited to
-  `https://chatgpt.com/*` and `https://claude.ai/*`. No `<all_urls>`.
-- Manual Capture + conversation-scoped Auto Capture, confirm-before-save.
-- DOM adapters for ChatGPT and Claude; debounce-based completion detection.
-- Authenticates to the FlowGuard API via revocable **pairing tokens**.
-- Imports domain contracts from `@flowguard/shared`.
+## What works now
+- Popup with current status (**paused | tracking**), a Project selector, and
+  **Start** / **Pause**.
+- **Start requires exactly one Project.** No Focus, Goal, or manual task entry.
+- Tracking state persists in `chrome.storage.local` (status, projectId,
+  startedAt/pausedAt) — so it works with **no Web App tab open**.
+- Projects are mock data behind `loadProjects()`; swap for an authenticated
+  `GET {API}/api/projects` (pairing token) in Phase 2 — same `{id, name}` shape.
 
-## Privacy boundaries (non-negotiable)
-Conversation-scoped capture only; raw captured text kept in memory and cleared after
-extraction; structured State only; visible Auto Capture indicator. See `PROJECT_CONTEXT.md`
-§9, §15, §25.
+## Load it
+1. `chrome://extensions` → enable **Developer mode**.
+2. **Load unpacked** → select this `apps/extension/` directory.
+3. Click the FlowGuard toolbar icon.
+
+## Permissions
+Only `storage`. No `host_permissions`, no `content_scripts`, no `activeTab`/
+`scripting` — nothing can read any page yet. **Paused (and tracking) currently
+read no page content at all.**
+
+## Deferred (Phase 2+)
+DOM capture on `https://chatgpt.com/*` + `https://claude.ai/*`, completion
+detection, automatic saving, the relevance gate, pairing-token auth, and the real
+`/api/progress` save path. When added, content scripts stay scoped to those two
+hosts only — never `<all_urls>`. Raw page text is never persisted (PROJECT_CONTEXT §8, §25).
+
+## How this maps to the model
+`Project → Session → ProgressUpdate → ResumeCard`: the popup owns **Project**
+selection and the **Session** lifecycle (Start = `tracking`, Pause = `paused`;
+End → an `ended` session comes later). ProgressUpdate creation and ResumeCard
+rendering stay server-side / in the Web App.

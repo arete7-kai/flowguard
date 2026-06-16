@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "FlowGuard",
+  "version": "0.0.1",
+  "description": "User-controlled AI work-session tracker — Start/Pause scaffold.",
+  "permissions": ["storage"],
+  "action": {
+    "default_title": "FlowGuard",
+    "default_popup": "src/popup.html"
+  }
+}
