@@ -1,15 +1,14 @@
 import { createProjectInputSchema } from "@flowguard/shared";
 import { NextResponse } from "next/server";
 import { getCurrentUserId } from "@/lib/auth";
-import { createProject, getLatestSnapshot, listProjects } from "@/lib/db";
+import { createProject, getResumeCard, listProjects } from "@/lib/db";
 
 export async function GET() {
   const userId = getCurrentUserId();
   const projects = listProjects(userId).map((project) => ({
     ...project,
-    latest_snapshot: project.latest_snapshot_id
-      ? (getLatestSnapshot(userId, project.id) ?? null)
-      : null,
+    // Derived Resume summary (Direction Update D6) — replaces latest_snapshot.
+    resume_card: getResumeCard(userId, project.id),
   }));
   return NextResponse.json({ projects });
 }

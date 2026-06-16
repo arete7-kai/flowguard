@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { CreateProjectForm } from "@/components/CreateProjectForm";
 import { getCurrentUserId } from "@/lib/auth";
-import { getLatestSnapshot, listProjects } from "@/lib/db";
+import { getResumeCard, listProjects } from "@/lib/db";
 
 // Reads mutable in-memory state, so render dynamically.
 export const dynamic = "force-dynamic";
@@ -27,7 +27,7 @@ export default function Home() {
       ) : (
         <ul className="flex flex-col gap-3">
           {projects.map((project) => {
-            const latest = getLatestSnapshot(userId, project.id);
+            const card = getResumeCard(userId, project.id);
             return (
               <li key={project.id}>
                 <Link
@@ -36,9 +36,9 @@ export default function Home() {
                 >
                   <p className="font-semibold">{project.name}</p>
                   <p className="mt-1 text-sm text-zinc-500">
-                    {latest
-                      ? `Next: ${latest.next_step}`
-                      : "No snapshot yet — capture one to enable Resume."}
+                    {card.next_step
+                      ? `Next: ${card.next_step}`
+                      : "No progress yet — add some to enable Resume."}
                   </p>
                 </Link>
               </li>

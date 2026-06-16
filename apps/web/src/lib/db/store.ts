@@ -1,33 +1,39 @@
-// In-memory store for the Phase 1 MVP loop.
+// In-memory store for the model-validation increment.
 //
-// Phase 1 deliberately uses volatile local storage (allowed by the task) so the
-// core Project → State → Resume loop isn't blocked on DB wiring. A Drizzle/Turso
-// backend replaces this later without changing the @flowguard/shared contracts.
+// Holds the simplified model: Project → Session → ProgressUpdate → ResumeCard
+// (PROJECT_CONTEXT "Direction Update" D6). Volatile local storage keeps the loop
+// unblocked on DB wiring; a Drizzle/Turso backend replaces these internals later
+// behind the same functions.
 //
 // PRIVACY: this store NEVER holds raw pasted conversation text — only structured
-// Project and StateSnapshot records (PROJECT_CONTEXT §8, §25).
+// Project / Session / ProgressUpdate records (PROJECT_CONTEXT §8, §25).
 //
 // `globalThis` keeps the data alive across Next.js dev HMR reloads (single process).
 
 import { randomUUID } from "node:crypto";
-import type {
-  CaptureMode,
-  CreateProjectInput,
-  EditableState,
-  Project,
-  SourcePlatform,
-  StateSnapshot,
+import {
+  type CreateProjectInput,
+  MAX_BLOCKERS,
+  MAX_DECISIONS,
+  type ProgressState,
+  type ProgressUpdate,
+  type Project,
+  type ResumeCard,
+  type Session,
+  type SourcePlatform,
 } from "@flowguard/shared";
 
 type Store = {
   projects: Map<string, Project>;
-  snapshots: Map<string, StateSnapshot>;
+  sessions: Map<string, Session>;
+  progressUpdates: Map<string, ProgressUpdate>;
 };
 
 const globalRef = globalThis as unknown as { __flowguardStore?: Store };
 const store: Store = globalRef.__flowguardStore ?? {
   projects: new Map(),
-  snapshots: new Map(),
+  sessions: new Map(),
+  progressUpdates: new Map(),
 };
 if (!globalRef.__flowguardStore) globalRef.__flowguardStore = store;
 
@@ -58,6 +64,8 @@ export function createProject(
     name: input.name,
     description: input.description ?? "",
     status: "active",
+    // Legacy field in the Project contract; the Session model derives Resume from
+    // ProgressUpdates instead, so this stays null (see Direction Update U3).
     latest_snapshot_id: null,
     created_at: ts,
     updated_at: ts,
@@ -66,62 +74,156 @@ export function createProject(
   return project;
 }
 
-// --- Snapshots -------------------------------------------------------------
+// --- Progress updates ------------------------------------------------------
 
-export function listSnapshots(
-  userId: string,
-  projectId: string,
-): StateSnapshot[] {
-  return [...store.snapshots.values()]
-    .filter((s) => s.user_id === userId && s.project_id === projectId)
-    .sort((a, b) => b.created_at - a.created_at);
+/**
+ * Fan a user-confirmed ExtractedState (subset) into typed ProgressUpdates.
+ * One `next_step`, one `progress`, and one update per decision/blocker.
+ * Empty fields produce nothing — saving may legitimately yield zero updates.
+ */
+function buildProgressUpdates(
+  base: {
+    userId: string;
+    projectId: string;
+    sessionId: string;
+    sourceApp: SourcePlatform;
+    ts: number;
+  },
+  state: ProgressState,
+): ProgressUpdate[] {
+  const updates: ProgressUpdate[] = [];
+  const mk = (
+    type: ProgressUpdate["type"],
+    content: string,
+  ): ProgressUpdate => ({
+    id: randomUUID(),
+    user_id: base.userId,
+    project_id: base.projectId,
+    session_id: base.sessionId,
+    type,
+    content,
+    next_step: null,
+    source_app: base.sourceApp,
+    created_at: base.ts,
+  });
+
+  const nextStep = state.next_step.trim();
+  if (nextStep) updates.push(mk("next_step", nextStep));
+  const why = state.why.trim();
+  if (why) updates.push(mk("why", why));
+  for (const d of state.decisions) {
+    const v = d.trim();
+    if (v) updates.push(mk("decision", v));
+  }
+  for (const b of state.blockers) {
+    const v = b.trim();
+    if (v) updates.push(mk("blocker", v));
+  }
+  const progress = state.progress.trim();
+  if (progress) updates.push(mk("progress", progress));
+
+  return updates;
 }
 
-export function getLatestSnapshot(
-  userId: string,
-  projectId: string,
-): StateSnapshot | undefined {
-  return listSnapshots(userId, projectId)[0];
-}
-
-export type SaveSnapshotArgs = {
+export type SaveProgressArgs = {
   userId: string;
   projectId: string;
   sourcePlatform: SourcePlatform;
-  captureMode: CaptureMode;
-  confidence?: number | null;
-  state: EditableState;
+  state: ProgressState;
 };
 
-export function saveSnapshot(args: SaveSnapshotArgs): StateSnapshot {
+/**
+ * Persist one manual-paste save: records a single `ended` Session and the typed
+ * ProgressUpdates fanned from the confirmed state. Bumps the project's updated_at.
+ */
+export function saveProgress(args: SaveProgressArgs): {
+  session: Session;
+  updates: ProgressUpdate[];
+} {
   const project = getProject(args.userId, args.projectId);
   if (!project) throw new Error("Project not found");
 
   const ts = now();
-  const snapshot: StateSnapshot = {
+  const session: Session = {
     id: randomUUID(),
     user_id: args.userId,
     project_id: project.id,
-    focus_id: null,
-    source_platform: args.sourcePlatform,
-    source_url: null,
-    capture_mode: args.captureMode,
-    next_step: args.state.next_step,
-    last_focus: args.state.last_focus,
-    why: args.state.why,
-    decisions: args.state.decisions,
-    blockers: args.state.blockers,
-    progress: args.state.progress,
-    context: args.state.context,
-    confidence: args.confidence ?? null,
+    status: "ended",
+    started_at: ts,
+    paused_at: null,
+    ended_at: ts,
+    source_apps: [args.sourcePlatform],
     created_at: ts,
     updated_at: ts,
   };
-  store.snapshots.set(snapshot.id, snapshot);
-  store.projects.set(project.id, {
-    ...project,
-    latest_snapshot_id: snapshot.id,
-    updated_at: ts,
-  });
-  return snapshot;
+  store.sessions.set(session.id, session);
+
+  const updates = buildProgressUpdates(
+    {
+      userId: args.userId,
+      projectId: project.id,
+      sessionId: session.id,
+      sourceApp: args.sourcePlatform,
+      ts,
+    },
+    args.state,
+  );
+  for (const u of updates) store.progressUpdates.set(u.id, u);
+
+  store.projects.set(project.id, { ...project, updated_at: ts });
+
+  return { session, updates };
+}
+
+/** All progress updates for a project, newest first. */
+export function listProgressUpdates(
+  userId: string,
+  projectId: string,
+): ProgressUpdate[] {
+  return [...store.progressUpdates.values()]
+    .filter((u) => u.user_id === userId && u.project_id === projectId)
+    .sort((a, b) => b.created_at - a.created_at);
+}
+
+// --- ResumeCard (derived) --------------------------------------------------
+
+/** Keep most-recent-first uniqueness by content (case-insensitive), capped. */
+function dedupeRecent(items: string[], max: number): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const item of items) {
+    const key = item.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(item);
+    if (out.length >= max) break;
+  }
+  return out;
+}
+
+/**
+ * Aggregate a project's ProgressUpdates into a ResumeCard (Direction Update D6):
+ * latest next step + latest progress + recent unique decisions/blockers.
+ * Next Step is the headline (PROJECT_CONTEXT §32).
+ */
+export function getResumeCard(userId: string, projectId: string): ResumeCard {
+  const updates = listProgressUpdates(userId, projectId); // newest first
+  const latestOf = (type: ProgressUpdate["type"]) =>
+    updates.find((u) => u.type === type)?.content ?? null;
+
+  return {
+    project_id: projectId,
+    next_step: latestOf("next_step"),
+    why: latestOf("why"),
+    latest_progress: latestOf("progress"),
+    decisions: dedupeRecent(
+      updates.filter((u) => u.type === "decision").map((u) => u.content),
+      MAX_DECISIONS,
+    ),
+    blockers: dedupeRecent(
+      updates.filter((u) => u.type === "blocker").map((u) => u.content),
+      MAX_BLOCKERS,
+    ),
+    updated_at: updates[0]?.created_at ?? null,
+  };
 }

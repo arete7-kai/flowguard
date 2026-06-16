@@ -10,8 +10,11 @@ FlowGuard is a **thinking-state recovery tool for AI-heavy users**. It turns AI 
 sessions (ChatGPT Web, Claude Web) into short, structured, **resumable project states** so
 a user can return to a project in ~30 seconds.
 
-Core model: **Project → Focus → State Snapshot → Resume**. Project is required; Goal is
-optional in MVP. **Resume is the core product action — always show Next Step first.**
+Core model (updated 2026-06-15, see PROJECT_CONTEXT "Direction Update"):
+**Project → Session → ProgressUpdate → ResumeCard.** Project is required; Goal is optional;
+**Focus is no longer a required user-facing field** (may be AI-inferred for Resume only).
+The main UX is **user-controlled Start / Pause tracking** (Web App + Chrome Extension only —
+no desktop app). **Resume is the core product action — always show Next Step first.**
 
 ### FlowGuard is NOT (hard constraints — PROJECT_CONTEXT §4, §43)
 - Not a Todo app, Notion clone, calendar, or task manager.

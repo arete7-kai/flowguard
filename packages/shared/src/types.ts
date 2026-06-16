@@ -5,12 +5,15 @@ import type { z } from "zod";
 import type {
   captureSessionSchema,
   createProjectInputSchema,
-  editableStateSchema,
   extractRequestSchema,
   extractedStateSchema,
   focusSchema,
+  progressStateSchema,
+  progressUpdateSchema,
   projectSchema,
-  saveSnapshotRequestSchema,
+  resumeCardSchema,
+  saveProgressRequestSchema,
+  sessionSchema,
   stateSnapshotSchema,
 } from "./schemas";
 
@@ -20,10 +23,15 @@ export type Focus = z.infer<typeof focusSchema>;
 export type StateSnapshot = z.infer<typeof stateSnapshotSchema>;
 export type CaptureSession = z.infer<typeof captureSessionSchema>;
 
+// Direction Update D6 — the simplified model: Project → Session → ProgressUpdate → ResumeCard.
+export type Session = z.infer<typeof sessionSchema>;
+export type ProgressUpdate = z.infer<typeof progressUpdateSchema>;
+export type ResumeCard = z.infer<typeof resumeCardSchema>;
+
 /** AI extraction result (PROJECT_CONTEXT §20). */
 export type ExtractedState = z.infer<typeof extractedStateSchema>;
 
-// API request contracts (Phase 1).
+// API request contracts.
 export type ExtractRequest = z.infer<typeof extractRequestSchema>;
-export type EditableState = z.infer<typeof editableStateSchema>;
-export type SaveSnapshotRequest = z.infer<typeof saveSnapshotRequestSchema>;
+export type ProgressState = z.infer<typeof progressStateSchema>;
+export type SaveProgressRequest = z.infer<typeof saveProgressRequestSchema>;

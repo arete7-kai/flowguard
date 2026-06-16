@@ -24,6 +24,29 @@ export type CaptureMode = (typeof CAPTURE_MODES)[number];
 export const PROJECT_STATUSES = ["active", "archived"] as const;
 export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
 
+/**
+ * Tracking-session lifecycle (PROJECT_CONTEXT "Direction Update" D6). A Session is
+ * one Start→Pause/End span. The manual-paste web flow creates one `ended` session
+ * per save; the extension will drive `tracking`/`paused` later (Phase 2).
+ */
+export const SESSION_STATUSES = ["tracking", "paused", "ended"] as const;
+export type SessionStatus = (typeof SESSION_STATUSES)[number];
+
+/**
+ * The kinds of structured progress FlowGuard saves (PROJECT_CONTEXT "Direction
+ * Update" D5/D6). Only these are persisted — never raw conversation text.
+ */
+export const PROGRESS_UPDATE_TYPES = [
+  "decision",
+  "next_step",
+  "blocker",
+  "progress",
+  // System-generated only (from the extractor) — answers "why was I doing this?"
+  // on the ResumeCard. Never a required user input; Focus stays out of MVP.
+  "why",
+] as const;
+export type ProgressUpdateType = (typeof PROGRESS_UPDATE_TYPES)[number];
+
 export const FOCUS_STATUSES = ["active", "done", "archived"] as const;
 export type FocusStatus = (typeof FOCUS_STATUSES)[number];
 

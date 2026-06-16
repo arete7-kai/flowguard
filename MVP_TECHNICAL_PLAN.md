@@ -5,6 +5,93 @@
 
 ---
 
+## Direction Update — 2026-06-15 (AUTHORITATIVE; supersedes conflicting detail below)
+
+Reflects `PROJECT_CONTEXT.md` → "Direction Update — 2026-06-15". Where the sections
+below assume the old `Project → Focus → StateSnapshot` capture-button model, this
+update governs. The tech stack (§1), architecture shell (§2), folder layout (§3),
+security/privacy (§9), and store checklist (§10) are unchanged.
+
+### U1. UX model: Start / Pause tracking (replaces per-capture buttons)
+
+The extension's primary interaction is a **tracking session** the user toggles with
+**Start / Pause**, not a "Capture recent 8 messages / Auto Capture" button set.
+- **Start** → pick one Project → status becomes `tracking`.
+- While `tracking`, the content script observes only the supported AI page.
+- **Pause** / **End** → stop observing; run a final extraction.
+
+The old §16 Extension UI States and §15/§17 capture-scope specs are reframed
+around this Start/Pause lifecycle. The **manual-paste web flow stays** as a
+fallback and as the Phase-1 validation surface.
+
+### U2. Web App works without the extension; extension works without the web tab
+
+Web App = auth, projects, history, resume, settings. Extension = the daily
+tracker. After login/pairing the extension runs independently (no open web tab
+required). Auth via the pairing-token model in §9 is unchanged.
+
+### U3. Domain model: Project → Session → ProgressUpdate → ResumeCard
+
+This **replaces** the single-`StateSnapshot`-per-project model in §4 and §12.
+
+```
+projects            (mostly unchanged; drop the hard dependency on latest_snapshot_id)
+  id, user_id, goal_id NULL, name, description,
+  status 'active'|'archived', created_at, updated_at
+
+sessions            NEW — the tracking lifecycle
+  id PK, user_id FK, project_id FK,
+  status TEXT  -- 'tracking' | 'paused' | 'ended'
+  started_at, paused_at NULL, ended_at NULL,
+  source_apps TEXT,   -- JSON string[] e.g. ["chatgpt","claude"]
+  created_at, updated_at
+  INDEX (project_id, started_at DESC)
+
+progress_updates    NEW — replaces state_snapshots as the unit of saved work
+  id PK, user_id FK, project_id FK, session_id FK,
+  type TEXT,          -- 'decision' | 'next_step' | 'blocker' | 'progress'
+  content TEXT,
+  next_step TEXT NULL,
+  source_app TEXT,    -- 'chatgpt' | 'claude' | 'manual'
+  created_at
+  INDEX (project_id, created_at DESC)
+  INDEX (session_id)
+```
+
+**ResumeCard is derived, not stored** — computed per Project by aggregating its
+`progress_updates`: newest meaningful progress + important decisions + open
+blockers + the latest `next_step`, with `updated_at` = max(createdAt). The Resume
+page (§7, §28–§36 layout rules) renders this aggregate; Next Step still first.
+
+> Migration note: the current Phase-1 `StateSnapshot` maps cleanly onto a single
+> `ended` Session whose snapshot fields become typed `ProgressUpdate`s (one
+> `next_step`, N `decision`s, N `blocker`s, one `progress`). No data is in
+> production, so this is a contract rename, not a data migration.
+
+### U4. Extraction is now event-triggered and classifies type
+
+Extraction runs when the AI detects a clear **Decision / Next Step / Blocker /
+meaningful Progress**, and on **Pause / End**. The extractor must:
+- emit **zero or more** typed `ProgressUpdate`s (not always a full snapshot),
+- return **nothing to save** for off-task or ambiguous content,
+- keep raw text transient (used for the call, never persisted/logged).
+
+This changes the `emit_state` tool (§8) from "always emit one snapshot" to
+"emit a list of typed updates, possibly empty," plus a relevance gate. The static,
+prompt-cached system-prompt approach is unchanged.
+
+### U5. Phasing change
+
+- **Phase 1 (now):** evolve the manual-paste web loop onto the new
+  `Session → ProgressUpdate → ResumeCard` model. No extension yet. (Smallest next
+  step — see the separate proposal.)
+- **Phase 2:** extension Start/Pause tracking + pairing + DOM observers feeding
+  the same `/api/progress` contract.
+- **Phase 3+:** event-trigger detection tuning, Pending Review for ambiguous
+  content, multi-app sessions.
+
+---
+
 ## 0. Starting Point & Key Findings
 
 There is already a scaffold at `focus-todo/`:

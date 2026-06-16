@@ -1,17 +1,21 @@
-import { buildResumePrompt, type StateSnapshot } from "@flowguard/shared";
-import { formatRelativeTime, platformLabel } from "@/lib/format";
+import {
+  buildResumePrompt,
+  type ResumeCard as ResumeCardData,
+} from "@flowguard/shared";
+import { formatRelativeTime } from "@/lib/format";
 import { CopyResumeButton } from "./CopyResumeButton";
 
-// Resume card — Next Step first, then Last Focus / Why / Decisions / Blockers.
-// Progress and Context are collapsed by default to keep it short (PROJECT_CONTEXT §33, §36).
+// Resume card — Next Step first, then Decisions / Blockers, with latest Progress
+// collapsed (PROJECT_CONTEXT §32, §33, §36). Derived from a project's
+// ProgressUpdates (Direction Update D6).
 export function ResumeCard({
-  snapshot,
+  card,
   projectName,
 }: {
-  snapshot: StateSnapshot;
+  card: ResumeCardData;
   projectName: string;
 }) {
-  const resumePrompt = buildResumePrompt(snapshot, projectName);
+  const resumePrompt = buildResumePrompt(card, projectName);
 
   return (
     <div className="flex flex-col gap-5 rounded-xl border border-zinc-200 p-5 dark:border-zinc-800">
@@ -19,68 +23,46 @@ export function ResumeCard({
         <h3 className="font-semibold text-xs text-zinc-500 uppercase tracking-wide">
           Next step
         </h3>
-        <p className="mt-1 font-medium text-lg">{snapshot.next_step}</p>
+        <p className="mt-1 font-medium text-lg">
+          {card.next_step ??
+            "No next step yet — save some progress to set one."}
+        </p>
       </section>
 
-      {snapshot.last_focus ? (
-        <Section label="Last focus">{snapshot.last_focus}</Section>
-      ) : null}
-      {snapshot.why ? (
-        <Section label="Why this mattered">{snapshot.why}</Section>
-      ) : null}
-
-      {snapshot.decisions.length > 0 ? (
-        <BulletSection label="Recent decisions" items={snapshot.decisions} />
-      ) : null}
-      {snapshot.blockers.length > 0 ? (
-        <BulletSection label="Current blockers" items={snapshot.blockers} />
+      {card.why ? (
+        <section>
+          <h3 className="font-semibold text-xs text-zinc-500 uppercase tracking-wide">
+            Why this mattered
+          </h3>
+          <p className="mt-1 text-sm">{card.why}</p>
+        </section>
       ) : null}
 
-      {snapshot.progress ? (
+      {card.decisions.length > 0 ? (
+        <BulletSection label="Recent decisions" items={card.decisions} />
+      ) : null}
+      {card.blockers.length > 0 ? (
+        <BulletSection label="Current blockers" items={card.blockers} />
+      ) : null}
+
+      {card.latest_progress ? (
         <details className="text-sm">
           <summary className="cursor-pointer font-semibold text-xs text-zinc-500 uppercase tracking-wide">
             Progress
           </summary>
-          <p className="mt-1 text-sm">{snapshot.progress}</p>
-        </details>
-      ) : null}
-      {snapshot.context ? (
-        <details className="text-sm">
-          <summary className="cursor-pointer font-semibold text-xs text-zinc-500 uppercase tracking-wide">
-            Context
-          </summary>
-          <p className="mt-1 text-sm">{snapshot.context}</p>
+          <p className="mt-1 text-sm">{card.latest_progress}</p>
         </details>
       ) : null}
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-zinc-100 border-t pt-4 dark:border-zinc-800">
         <p className="text-xs text-zinc-500">
-          {platformLabel(snapshot.source_platform)} · {snapshot.capture_mode} ·{" "}
-          updated {formatRelativeTime(snapshot.updated_at)}
-          {typeof snapshot.confidence === "number"
-            ? ` · confidence ${Math.round(snapshot.confidence * 100)}%`
-            : ""}
+          {card.updated_at
+            ? `updated ${formatRelativeTime(card.updated_at)}`
+            : "no progress yet"}
         </p>
         <CopyResumeButton text={resumePrompt} />
       </div>
     </div>
-  );
-}
-
-function Section({
-  label,
-  children,
-}: {
-  label: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <section>
-      <h3 className="font-semibold text-xs text-zinc-500 uppercase tracking-wide">
-        {label}
-      </h3>
-      <p className="mt-1 text-sm">{children}</p>
-    </section>
   );
 }
 

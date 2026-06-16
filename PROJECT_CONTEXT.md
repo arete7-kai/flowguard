@@ -8,6 +8,101 @@ Do not change the product direction unless the user explicitly asks.
 
 ---
 
+# Direction Update — 2026-06-15 (AUTHORITATIVE; supersedes conflicting sections below)
+
+This section reflects the current product decisions. Where any older section
+(notably §5 Core Model, §5.3 Focus, §6 Flows B/C, §12 Data Model, and the
+capture-flow specs §15–§21) conflicts with this section, **this section wins.**
+Older sections are kept for context but are no longer the spec.
+
+## D1. Platforms — Web App + Chrome Extension only
+
+FlowGuard is a **Web App + Chrome Extension** for now. **No native desktop app**
+(macOS/Windows) is planned or implemented in this phase.
+
+## D2. Main UX — user-controlled tracking, not a browser monitor
+
+FlowGuard is a **user-controlled AI work-session tracker**. The user controls
+tracking with **Start / Pause**. It is not a passive/global browser monitor.
+
+**Web App responsibilities:** login/auth, project management, progress &
+snapshot history, resume views, settings.
+
+**Chrome Extension responsibilities:** daily entry point; Start / Pause tracking;
+show current tracking status; select the active Project; listen only on supported
+AI work pages; send transient captured context to the backend; show recent saved
+progress / resume summary.
+
+**The Web App tab does NOT need to be open** for the extension to work. Once the
+user is logged in / paired, the extension operates independently.
+
+## D3. Start flow
+
+On **Start**, the user selects **one active Project** — nothing else.
+- Do **not** include Focus in the Start flow.
+- Do **not** require Goal, Focus, or a manual task description.
+- Focus may be **inferred later** for Resume summaries, but is **not** a required
+  user-facing field in MVP.
+
+## D4. Tracking behavior
+
+- **Paused:** the extension must **not** read, listen to, analyze, or save any
+  webpage content.
+- **Started:** the extension listens **only** on supported AI pages —
+  `chatgpt.com` and `claude.ai`.
+- Captured raw text is **transient**. Raw conversations are **not persisted by
+  default**. Only structured progress is saved.
+
+## D5. Saving behavior — event-triggered, not per message
+
+Do **not** save every message. Save structured progress **only when AI detects a
+clear**: Decision, Next Step, Blocker, or meaningful Progress Update.
+
+Also run extraction when the user clicks **Pause** or **End Session / Stop** (if
+implemented).
+
+- Clearly relevant content → save structured progress.
+- Clearly off-task / distraction content → **ignore** (never saved to the active Project).
+- Ambiguous content → ignore for now (optionally a future **Pending Review** queue).
+
+## D6. Simplified MVP domain model
+
+Replace the old `Project → Focus → State Snapshot → Resume` with:
+
+```
+Project → Session → ProgressUpdate → ResumeCard
+```
+
+**Session**
+- `id`, `projectId`
+- `status`: `tracking | paused | ended`
+- `startedAt`, `pausedAt`, `endedAt`
+- `sourceApps`
+
+**ProgressUpdate**
+- `id`, `projectId`, `sessionId`
+- `type`: `decision | next_step | blocker | progress`
+- `content`
+- `nextStep` (optional)
+- `sourceApp`
+- `createdAt`
+
+**ResumeCard** (derived/aggregated per Project, not a stored row)
+- `projectId`
+- latest meaningful progress
+- important decisions
+- blockers
+- next step
+- `updatedAt`
+
+## D7. Hard constraints (unchanged, restated)
+
+FlowGuard is **not** a Todo app, a Notion clone, a screen recorder, a full browser
+monitor, or a full chat-history backup. **FlowGuard saves working state, not
+conversations.**
+
+---
+
 # 0. Product Summary
 
 ## Product Name
